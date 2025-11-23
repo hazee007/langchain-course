@@ -1,4 +1,5 @@
 from dotenv import load_dotenv
+from pydantic import BaseModel, Field
 
 load_dotenv()
 
@@ -8,13 +9,24 @@ from langchain_openai import ChatOpenAI
 from langchain_tavily import TavilySearch
 
 
-tools = [TavilySearch(max_results=3)]
-agent = create_agent(model=ChatOpenAI(model="gpt-5"), tools=tools)
+class Source(BaseModel):
+    """"Schema for the source used by the agent"""
+
+    url: str = Field(description="The url of the source")
+
+class AgentResponse(BaseModel):
+    """"Schema for the agent response with answer and sources"""
+
+    answer: str = Field(description="The answer to the user's question")
+    sources: list[Source] = Field(default_factory=list, description="The sources of the agent response")
+
+tools = [TavilySearch()]
+agent = create_agent(model=ChatOpenAI(model="gpt-5"), tools=tools, response_format=AgentResponse)
 
 
 def main():
     result = agent.invoke(
-        {"messages": [HumanMessage(content="search for 3 job postings for a ai langchain engineer in the United Arab Emirates on linkedin and return the results in a list with the title, company, location, and url")]}
+        {"messages": [HumanMessage(content="search for 3 job postings for an ai engineer using langchain in dubai on linkedin and list their details?")]}
     )
     print(result)
 
